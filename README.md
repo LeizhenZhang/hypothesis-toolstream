@@ -24,3 +24,5 @@ To save a failure, provide `output_dir="reproduction"` and `parser_ref="your_ada
 Tests exercise a reference parser, three deliberately defective parsers, fresh state, semantic JSON comparison, byte-at-a-time Unicode transport and an actual exported regression test. No live provider integration is claimed.
 
 Local development release. Licensed under the MIT License. See [LICENSE](LICENSE).
+
+Source: https://github.com/LeizhenZhang/hypothesis-toolstream
