@@ -3,6 +3,7 @@
 import codecs
 import importlib
 import json
+import math
 import random
 from dataclasses import asdict, dataclass
 from itertools import pairwise
@@ -86,6 +87,24 @@ def reference_parser(events):
     ]
 
 
+def _semantic(value):
+    if value is None:
+        return ("null",)
+    if isinstance(value, bool):
+        return ("boolean", value)
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("Non-finite JSON number")
+        return ("number", value)
+    if isinstance(value, str):
+        return ("string", value)
+    if isinstance(value, list):
+        return ("array", tuple(_semantic(item) for item in value))
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
+        return ("object", tuple((key, _semantic(item)) for key, item in sorted(value.items())))
+    raise TypeError("Parser arguments must be JSON values")
+
+
 def replay(parser, events, expected):
     try:
         actual = parser(json.loads(json.dumps(events)))
@@ -112,12 +131,8 @@ def replay(parser, events, expected):
                 )
             category = (
                 None
-                if json.dumps(
-                    sorted(normalized, key=lambda c: c["id"]), sort_keys=True, allow_nan=False
-                )
-                == json.dumps(
-                    sorted(expected, key=lambda c: c["id"]), sort_keys=True, allow_nan=False
-                )
+                if _semantic(sorted(normalized, key=lambda c: c["id"]))
+                == _semantic(sorted(expected, key=lambda c: c["id"]))
                 else "argument_or_name_mismatch"
             )
         return {"category": category, "actual_count": count, "actual": actual}
@@ -224,6 +239,7 @@ def verify_parser(
         data["parser_ref"] = parser_ref
         (target / "reproduction.json").write_text(json.dumps(data, indent=2, ensure_ascii=False))
         (target / "test_regression.py").write_text("""import json
+import math
 from itertools import pairwise
 from pathlib import Path
 from hypothesis_toolstream import replay

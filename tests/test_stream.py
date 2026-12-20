@@ -114,3 +114,17 @@ def test_boolean_and_number_arguments_are_distinct():
         broken, calls=[{"name": "synthetic", "arguments": {"enabled": True}}], examples=10
     )
     assert report.status == "FAIL" and report.category == "argument_or_name_mismatch"
+
+
+def test_equivalent_json_numbers_are_not_a_difference():
+    def equivalent(events):
+        calls = reference_parser(events)
+        calls[0]["arguments"]["number"] = 1.0
+        return calls
+
+    assert (
+        verify_parser(
+            equivalent, calls=[{"name": "synthetic", "arguments": {"number": 1}}], examples=10
+        ).status
+        == "PASS"
+    )
