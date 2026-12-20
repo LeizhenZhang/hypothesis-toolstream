@@ -7,6 +7,8 @@ name = "hypothesis-toolstream"
 dynamic = ["version"]
 description = "Generate and shrink legal offline tool-call stream variations"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{name = "Leizhen Zhang"}]
 dependencies = ["hypothesis>=6.100,<7"]
@@ -26,3 +28,7 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py310"
 line-length = 100
+
+[project.urls]
+Source = "https://github.com/LeizhenZhang/hypothesis-toolstream"
+Issues = "https://github.com/LeizhenZhang/hypothesis-toolstream/issues"
