@@ -112,8 +112,12 @@ def replay(parser, events, expected):
                 )
             category = (
                 None
-                if sorted(normalized, key=lambda c: c["id"])
-                == sorted(expected, key=lambda c: c["id"])
+                if json.dumps(
+                    sorted(normalized, key=lambda c: c["id"]), sort_keys=True, allow_nan=False
+                )
+                == json.dumps(
+                    sorted(expected, key=lambda c: c["id"]), sort_keys=True, allow_nan=False
+                )
                 else "argument_or_name_mismatch"
             )
         return {"category": category, "actual_count": count, "actual": actual}

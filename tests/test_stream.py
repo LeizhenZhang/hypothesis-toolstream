@@ -102,3 +102,15 @@ def test_key_order_is_semantic():
     assert verify_parser(reordered, calls=CALLS, examples=30).status == "PASS"
     with pytest.raises(ValueError):
         decode_sse([b"data: {}"])
+
+
+def test_boolean_and_number_arguments_are_distinct():
+    def broken(events):
+        calls = reference_parser(events)
+        calls[0]["arguments"]["enabled"] = 1
+        return calls
+
+    report = verify_parser(
+        broken, calls=[{"name": "synthetic", "arguments": {"enabled": True}}], examples=10
+    )
+    assert report.status == "FAIL" and report.category == "argument_or_name_mismatch"
