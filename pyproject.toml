@@ -32,3 +32,5 @@ line-length = 100
 [project.urls]
 Source = "https://github.com/LeizhenZhang/hypothesis-toolstream"
 Issues = "https://github.com/LeizhenZhang/hypothesis-toolstream/issues"
+Documentation = "https://leizhenzhang.github.io/hypothesis-toolstream/"
+Changelog = "https://github.com/LeizhenZhang/hypothesis-toolstream/blob/main/CHANGELOG.md"

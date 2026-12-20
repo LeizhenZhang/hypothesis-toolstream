@@ -1,28 +1,77 @@
 # hypothesis-toolstream
 
-Use Hypothesis to vary legal argument chunks and interleave parallel synthetic tool calls, then shrink a parser failure without violating the stream constraints.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/hypothesis-toolstream/main/docs/assets/banner-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/hypothesis-toolstream/main/docs/assets/banner.svg" alt="hypothesis-toolstream: The same calls, across many legal streams.">
+</picture>
+
+[![Documentation Status](https://github.com/LeizhenZhang/hypothesis-toolstream/actions/workflows/docs.yml/badge.svg)](https://leizhenzhang.github.io/hypothesis-toolstream/) [![Tests](https://github.com/LeizhenZhang/hypothesis-toolstream/actions/workflows/test.yml/badge.svg)](https://github.com/LeizhenZhang/hypothesis-toolstream/actions/workflows/test.yml) [![PyPI version](https://img.shields.io/pypi/v/hypothesis-toolstream?color=7c3aed)](https://pypi.org/project/hypothesis-toolstream/) [![Python requirement](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB?logo=python&logoColor=white)](https://github.com/LeizhenZhang/hypothesis-toolstream/blob/main/pyproject.toml) [![License](https://img.shields.io/github/license/LeizhenZhang/hypothesis-toolstream)](https://github.com/LeizhenZhang/hypothesis-toolstream/blob/main/LICENSE)
+
+[![Release History](https://img.shields.io/badge/%E2%9C%8D%EF%B8%8F_Release_History%21--None.svg?style=social&logo=github)](https://github.com/LeizhenZhang/hypothesis-toolstream/releases) [![GitHub stars](https://img.shields.io/github/stars/LeizhenZhang/hypothesis-toolstream?style=social)](https://github.com/LeizhenZhang/hypothesis-toolstream/stargazers)
+
+[Documentation](https://leizhenzhang.github.io/hypothesis-toolstream/) · [Quick start](#quick-start) · [User guide](https://leizhenzhang.github.io/hypothesis-toolstream/guide/) · [API reference](https://leizhenzhang.github.io/hypothesis-toolstream/reference/) · [Examples](https://leizhenzhang.github.io/hypothesis-toolstream/examples/) · [Release history](https://github.com/LeizhenZhang/hypothesis-toolstream/releases)
+
+Generate and shrink legal offline tool-call stream variations.
+
+## What it does
+
+- Generate legal interleavings and argument fragments.
+- Compare complete calls by JSON meaning.
+- Shrink failures into offline regression examples.
+
+## Install
+
+```sh
+python -m pip install hypothesis-toolstream==0.1.0
+```
+
+Python >=3.10 is declared by the package metadata. See [validation](https://leizhenzhang.github.io/hypothesis-toolstream/validation/) for the interpreters and integrations actually tested.
+
+## Quick start
 
 ```python
 from hypothesis_toolstream import reference_parser, verify_parser
-report = verify_parser(reference_parser, calls=[
-    {"name": "weather", "arguments": {"city": "北京"}},
-    {"name": "weather", "arguments": {}}
-], examples=100, seed=42)
+
+calls = [
+    {"name": "weather", "arguments": {"city": "北京", "quoted": '"\\'}},
+    {"name": "weather", "arguments": {}},
+]
+report = verify_parser(reference_parser, calls=calls, examples=100, seed=20261220)
 assert report.status == "PASS"
+print(f"{report.status}: {report.checked} legal cases, protocol {report.protocol}")
 ```
 
-The adapter is a trusted, pure `parser(events) -> list[{id, name, arguments}]`. Arguments can be an object or a JSON string. Stateful adapters must instead use `parser_factory=...`, which creates a new callable for every case. Nothing dispatches a tool, contacts an API or runs a model.
+An executable version is available in `examples/weather.py`.
 
-Version 0.1 implements one explicitly named profile, `openai-chat-completions-tool-delta/v1`: Chat Completions chunk envelopes with a single choice, index-identified function calls, ID/name/type on each call's first delta, only argument text on its later deltas, and a final `tool_calls` finish chunk. One to four calls are supported. Per-call order is preserved while distinct calls may interleave. Splits occur at Unicode character boundaries; UTF-8 byte transport is a separate test layer. This is not a complete SDK/protocol validator and does not assert coverage of arbitrary provider variants.
+## How it works
 
-Calls receive stable `call_0`, `call_1`, etc. IDs. Comparison checks count, uniqueness, identity, names and JSON semantics. Object key order is irrelevant. Unicode, escapes, empty objects and same-name calls are covered. Failures classify parser errors, lost/duplicate calls, identity problems and argument/name mismatches. Reports retain counts, event count, seed and the legal shrunk event list; Hypothesis shrinking does not prove a globally smallest witness. PASS means no failure was found in the generated examples, not a universal proof. `checked` includes shrinking attempts.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/hypothesis-toolstream/main/docs/assets/workflow-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/hypothesis-toolstream/main/docs/assets/workflow.svg" alt="hypothesis-toolstream workflow">
+</picture>
 
-To save a failure, provide `output_dir="reproduction"` and `parser_ref="your_adapter:parse"`. The reference must resolve to the supplied pure parser; factory adapters must first expose an importable pure wrapper. The directory contains `reproduction.json` and `test_regression.py`. Run the generated test offline with pytest; it should fail until the parser is repaired. Export synthetic or reviewed/redacted fixtures only.
+## Documentation
 
-`encode_sse(events)` and `decode_sse(byte_chunks)` test the package's UTF-8, LF-framed, data-only SSE profile independently of argument assembly. This helper intentionally rejects incomplete/unsupported frames; it is not a general SSE client. Test byte boundaries separately from semantic event boundaries.
+| Start here | What you will find |
+|---|---|
+| [Getting started](https://leizhenzhang.github.io/hypothesis-toolstream/getting-started/) | Installation, first run and environment requirements |
+| [User guide](https://leizhenzhang.github.io/hypothesis-toolstream/guide/) | Project-specific behavior, options and supported inputs |
+| [API and CLI reference](https://leizhenzhang.github.io/hypothesis-toolstream/reference/) | Source-derived interfaces and command entry points |
+| [Examples](https://leizhenzhang.github.io/hypothesis-toolstream/examples/) | Runnable examples and configuration recipes |
+| [Validation and limits](https://leizhenzhang.github.io/hypothesis-toolstream/validation/) | Actual checks and compatibility boundaries |
+| [Troubleshooting](https://leizhenzhang.github.io/hypothesis-toolstream/troubleshooting/) | Common failure states and what to inspect |
+| [Release history](https://github.com/LeizhenZhang/hypothesis-toolstream/blob/main/CHANGELOG.md) | Published version history and unreleased changes |
 
-Tests exercise a reference parser, three deliberately defective parsers, fresh state, semantic JSON comparison, byte-at-a-time Unicode transport and an actual exported regression test. No live provider integration is claimed.
+## Release status
 
-Local development release. Licensed under the MIT License. See [LICENSE](LICENSE).
+Current PyPI release: **0.1.0**. Install from PyPI with the command above.
 
-Source: https://github.com/LeizhenZhang/hypothesis-toolstream
+Documentation follows the current `main` branch. Version-tagged source is available from [GitHub Releases](https://github.com/LeizhenZhang/hypothesis-toolstream/releases).
+
+## Contributing
+
+See [CONTRIBUTING.md](https://github.com/LeizhenZhang/hypothesis-toolstream/blob/main/CONTRIBUTING.md) for local checks, documentation builds and issue guidance.
+
+## License
+
+[MIT License](https://github.com/LeizhenZhang/hypothesis-toolstream/blob/main/LICENSE). Copyright (c) 2026 Leizhen Zhang.
